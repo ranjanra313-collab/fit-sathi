@@ -1,0 +1,262 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User fitness profile, goals, and watch preferences",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name"
+        },
+        "age": {
+          "type": "integer",
+          "description": "User age in years"
+        },
+        "heightCm": {
+          "type": "integer",
+          "description": "User height in centimeters"
+        },
+        "weightKg": {
+          "type": "integer",
+          "description": "User weight in kilograms"
+        },
+        "dailyStepGoal": {
+          "type": "integer",
+          "description": "Daily step target"
+        },
+        "darkModeEnabled": {
+          "type": "boolean",
+          "description": "Whether dark mode is enabled"
+        },
+        "demoWatchModeEnabled": {
+          "type": "boolean",
+          "description": "Whether demo Samsung watch mode is active"
+        },
+        "pairedWatchName": {
+          "type": "string",
+          "description": "Paired Samsung watch model name"
+        },
+        "pairedWatchAddress": {
+          "type": "string",
+          "description": "Paired Bluetooth MAC or demo identifier"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "age",
+        "heightCm",
+        "weightKg",
+        "dailyStepGoal",
+        "darkModeEnabled",
+        "demoWatchModeEnabled",
+        "createdAt"
+      ]
+    },
+    "DailySummary": {
+      "title": "DailySummary",
+      "description": "Daily fitness telemetry summary for steps, heart rate, sleep, SpO2, stress, and water",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Date identifier yyyy-MM-dd"
+        },
+        "dayShortLabel": {
+          "type": "string",
+          "description": "Short Hinglish weekday label"
+        },
+        "steps": {
+          "type": "integer",
+          "description": "Total steps walked"
+        },
+        "activeMinutes": {
+          "type": "integer",
+          "description": "Active minutes"
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Distance walked in km"
+        },
+        "activeCalories": {
+          "type": "integer",
+          "description": "Active calories burned"
+        },
+        "totalCalories": {
+          "type": "integer",
+          "description": "Total daily calories burned"
+        },
+        "currentBpm": {
+          "type": "integer",
+          "description": "Latest heart rate BPM"
+        },
+        "restingBpm": {
+          "type": "integer",
+          "description": "Resting heart rate BPM"
+        },
+        "minBpm": {
+          "type": "integer",
+          "description": "Minimum daily BPM"
+        },
+        "maxBpm": {
+          "type": "integer",
+          "description": "Maximum daily BPM"
+        },
+        "hourlyBpm": {
+          "type": "array",
+          "description": "Bounded hourly BPM readings (up to 24)"
+        },
+        "sleepMinutes": {
+          "type": "integer",
+          "description": "Total sleep duration in minutes"
+        },
+        "deepMinutes": {
+          "type": "integer",
+          "description": "Deep sleep duration in minutes"
+        },
+        "lightMinutes": {
+          "type": "integer",
+          "description": "Light sleep duration in minutes"
+        },
+        "remMinutes": {
+          "type": "integer",
+          "description": "REM sleep duration in minutes"
+        },
+        "spo2Percent": {
+          "type": "integer",
+          "description": "Blood oxygen saturation percentage"
+        },
+        "stressScore": {
+          "type": "integer",
+          "description": "Stress score 0 to 100"
+        },
+        "waterGlasses": {
+          "type": "integer",
+          "description": "Daily glasses of water consumed"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "dayShortLabel",
+        "steps",
+        "activeMinutes",
+        "distanceKm",
+        "activeCalories",
+        "totalCalories",
+        "currentBpm",
+        "restingBpm",
+        "minBpm",
+        "maxBpm",
+        "hourlyBpm",
+        "sleepMinutes",
+        "deepMinutes",
+        "lightMinutes",
+        "remMinutes",
+        "spo2Percent",
+        "stressScore",
+        "waterGlasses",
+        "createdAt"
+      ]
+    },
+    "WorkoutSession": {
+      "title": "WorkoutSession",
+      "description": "Completed workout session record",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner"
+        },
+        "workoutTypeName": {
+          "type": "string",
+          "enum": ["WALKING", "RUNNING", "CYCLING", "YOGA", "HOME_WORKOUT"],
+          "description": "Workout type enum name"
+        },
+        "startTimeMillis": {
+          "type": "integer",
+          "description": "Workout start epoch milliseconds"
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Workout duration in seconds"
+        },
+        "caloriesBurned": {
+          "type": "integer",
+          "description": "Estimated calories burned"
+        },
+        "avgHeartRate": {
+          "type": "integer",
+          "description": "Average workout heart rate BPM"
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Estimated workout distance in km"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "workoutTypeName",
+        "startTimeMillis",
+        "durationSeconds",
+        "caloriesBurned",
+        "avgHeartRate",
+        "distanceKm",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile, goals, and app preferences"
+    },
+    "/users/{userId}/daily_summaries/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailySummary" },
+      "description": "Per-user daily fitness summary documents keyed by yyyy-MM-dd"
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutSession" },
+      "description": "Per-user recorded workout sessions"
+    }
+  }
+}

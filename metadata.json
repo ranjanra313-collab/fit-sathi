@@ -1,0 +1,6 @@
+{
+  "name": "FitSathi",
+  "description": "Simple Hinglish fitness tracker for Samsung smartwatches with steps, heart rate, sleep, workouts, and 7-day history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

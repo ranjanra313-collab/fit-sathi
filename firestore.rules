@@ -1,0 +1,194 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+             data.age is int && data.age >= 10 && data.age <= 110 &&
+             data.heightCm is int && data.heightCm >= 90 && data.heightCm <= 240 &&
+             data.weightKg is int && data.weightKg >= 25 && data.weightKg <= 250 &&
+             data.dailyStepGoal is int && data.dailyStepGoal >= 1000 && data.dailyStepGoal <= 50000 &&
+             data.darkModeEnabled is bool &&
+             data.demoWatchModeEnabled is bool &&
+             (!('pairedWatchName' in data) || (data.pairedWatchName is string && data.pairedWatchName.size() <= 80)) &&
+             (!('pairedWatchAddress' in data) || (data.pairedWatchAddress is string && data.pairedWatchAddress.size() <= 64));
+    }
+
+    function isValidDailySummary(data, userId, dateKey) {
+      return data.userId is string && data.userId == userId &&
+             data.dateKey is string && data.dateKey == dateKey &&
+             data.dayShortLabel is string && data.dayShortLabel.size() >= 1 && data.dayShortLabel.size() <= 20 &&
+             data.steps is int && data.steps >= 0 && data.steps <= 200000 &&
+             data.activeMinutes is int && data.activeMinutes >= 0 && data.activeMinutes <= 1440 &&
+             data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500 &&
+             data.activeCalories is int && data.activeCalories >= 0 && data.activeCalories <= 50000 &&
+             data.totalCalories is int && data.totalCalories >= 0 && data.totalCalories <= 60000 &&
+             data.currentBpm is int && data.currentBpm >= 30 && data.currentBpm <= 240 &&
+             data.restingBpm is int && data.restingBpm >= 30 && data.restingBpm <= 160 &&
+             data.minBpm is int && data.minBpm >= 30 && data.minBpm <= 220 &&
+             data.maxBpm is int && data.maxBpm >= 30 && data.maxBpm <= 240 &&
+             data.hourlyBpm is list && data.hourlyBpm.size() >= 1 && data.hourlyBpm.size() <= 24 &&
+             data.hourlyBpm[0] is int &&
+             data.sleepMinutes is int && data.sleepMinutes >= 0 && data.sleepMinutes <= 1440 &&
+             data.deepMinutes is int && data.deepMinutes >= 0 && data.deepMinutes <= 1440 &&
+             data.lightMinutes is int && data.lightMinutes >= 0 && data.lightMinutes <= 1440 &&
+             data.remMinutes is int && data.remMinutes >= 0 && data.remMinutes <= 1440 &&
+             data.spo2Percent is int && data.spo2Percent >= 70 && data.spo2Percent <= 100 &&
+             data.stressScore is int && data.stressScore >= 0 && data.stressScore <= 100 &&
+             data.waterGlasses is int && data.waterGlasses >= 0 && data.waterGlasses <= 30;
+    }
+
+    function isValidWorkoutSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.workoutTypeName is string &&
+             data.workoutTypeName in ['WALKING', 'RUNNING', 'CYCLING', 'YOGA', 'HOME_WORKOUT'] &&
+             data.startTimeMillis is int && data.startTimeMillis > 0 &&
+             data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 86400 &&
+             data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 20000 &&
+             data.avgHeartRate is int && data.avgHeartRate >= 30 && data.avgHeartRate <= 240 &&
+             data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'age', 'heightCm', 'weightKg',
+                         'dailyStepGoal', 'darkModeEnabled', 'demoWatchModeEnabled', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'age', 'heightCm', 'weightKg',
+                         'dailyStepGoal', 'darkModeEnabled', 'demoWatchModeEnabled',
+                         'pairedWatchName', 'pairedWatchAddress', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       (!('updatedAt' in incoming()) || (incoming().updatedAt is timestamp && incoming().updatedAt <= request.time)) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'age', 'heightCm', 'weightKg',
+                         'dailyStepGoal', 'darkModeEnabled', 'demoWatchModeEnabled',
+                         'pairedWatchName', 'pairedWatchAddress', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /daily_summaries/{dateKey} {
+        allow get: if isOwner(userId) && isValidId(dateKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'dayShortLabel', 'steps', 'activeMinutes',
+                           'distanceKm', 'activeCalories', 'totalCalories', 'currentBpm',
+                           'restingBpm', 'minBpm', 'maxBpm', 'hourlyBpm', 'sleepMinutes',
+                           'deepMinutes', 'lightMinutes', 'remMinutes', 'spo2Percent',
+                           'stressScore', 'waterGlasses', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'dayShortLabel', 'steps', 'activeMinutes',
+                           'distanceKm', 'activeCalories', 'totalCalories', 'currentBpm',
+                           'restingBpm', 'minBpm', 'maxBpm', 'hourlyBpm', 'sleepMinutes',
+                           'deepMinutes', 'lightMinutes', 'remMinutes', 'spo2Percent',
+                           'stressScore', 'waterGlasses', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         (!('updatedAt' in incoming()) || (incoming().updatedAt is timestamp && incoming().updatedAt <= request.time)) &&
+                         isValidDailySummary(incoming(), userId, dateKey);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         isValidDailySummary(incoming(), userId, dateKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'dayShortLabel', 'steps', 'activeMinutes', 'distanceKm',
+                           'activeCalories', 'totalCalories', 'currentBpm', 'restingBpm',
+                           'minBpm', 'maxBpm', 'hourlyBpm', 'sleepMinutes', 'deepMinutes',
+                           'lightMinutes', 'remMinutes', 'spo2Percent', 'stressScore',
+                           'waterGlasses', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(dateKey);
+      }
+
+      match /workouts/{workoutId} {
+        allow get: if isOwner(userId) && isValidId(workoutId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'workoutTypeName', 'startTimeMillis',
+                           'durationSeconds', 'caloriesBurned', 'avgHeartRate',
+                           'distanceKm', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'workoutTypeName', 'startTimeMillis',
+                           'durationSeconds', 'caloriesBurned', 'avgHeartRate',
+                           'distanceKm', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         (!('updatedAt' in incoming()) || (incoming().updatedAt is timestamp && incoming().updatedAt <= request.time)) &&
+                         isValidWorkoutSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         isValidWorkoutSession(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'workoutTypeName', 'startTimeMillis', 'durationSeconds',
+                           'caloriesBurned', 'avgHeartRate', 'distanceKm', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(workoutId);
+      }
+    }
+  }
+}
